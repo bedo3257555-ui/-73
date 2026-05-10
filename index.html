@@ -1,0 +1,1204 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meal Planner â€” ظ…ط®ط·ط· ط§ظ„ظˆط¬ط¨ط§طھ</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Particle canvas -->
+<canvas id="particleCanvas" aria-hidden="true"></canvas>
+<!-- Confetti canvas -->
+<canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+<!-- Celebration overlay -->
+<div id="celebrationOverlay" role="status" aria-live="polite">
+  <div class="celebration-message">
+    <div class="celebration-emoji" id="celebEmoji">ًںژ¯</div>
+    <div class="celebration-title" id="celebTitle">ظ‡ط¯ظپ ط§ظ„ظٹظˆظ… ط§ظƒطھظ…ظ„!</div>
+    <div class="celebration-body" id="celebBody">ط£ط­ط³ظ†طھ! ظ„ظ‚ط¯ ظˆطµظ„طھ ظ„ظ‡ط¯ظپظƒ ط§ظ„ظٹظˆظ… ًں’ھ</div>
+  </div>
+</div>
+
+<!-- Target editor -->
+<div class="target-editor-wrap" id="targetEditor">
+  <div class="target-editor-box">
+    <div class="target-editor-title">طھط¹ط¯ظٹظ„ ظ‡ط¯ظپ ط§ظ„ط³ط¹ط±ط§طھ</div>
+    <div class="target-editor-sub">ط§ط¶ط¨ط· ظ‡ط¯ظپظƒ ط§ظ„ظٹظˆظ…ظٹ ظ…ظ† ط§ظ„ط³ط¹ط±ط§طھ ط§ظ„ط­ط±ط§ط±ظٹط©</div>
+    <div class="target-slider-wrap">
+      <div class="target-slider-val" id="targetSliderVal">1460</div>
+      <div class="target-slider-unit">ط³ط¹ط±ط© ط­ط±ط§ط±ظٹط© / ظٹظˆظ…</div>
+      <input type="range" class="target-slider" id="targetSlider"
+        min="800" max="4000" step="10" value="1460"
+        oninput="onTargetSliderInput(this)">
+    </div>
+    <div class="target-presets">
+      <button class="target-preset-btn" onclick="setTargetPreset(1200)">1200</button>
+      <button class="target-preset-btn" onclick="setTargetPreset(1460)">1460</button>
+      <button class="target-preset-btn" onclick="setTargetPreset(1800)">1800</button>
+      <button class="target-preset-btn" onclick="setTargetPreset(2000)">2000</button>
+      <button class="target-preset-btn" onclick="setTargetPreset(2500)">2500</button>
+    </div>
+    <div class="target-editor-actions">
+      <button class="target-cancel-btn" onclick="closeTargetEditor()">ط¥ظ„ط؛ط§ط،</button>
+      <button class="target-save-btn" onclick="saveTargetFromEditor()">ًں’¾ ط­ظپط¸ ط§ظ„ظ‡ط¯ظپ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard shortcut hint -->
+<div class="kbd-hint" id="kbdHint"></div>
+
+<!-- Quick tip -->
+<div class="quick-tip" id="quickTip"></div>
+
+<!-- Ambient background glows (safe alternative to body::before/::after) -->
+<div class="bg-ambient bg-ambient--top" aria-hidden="true"></div>
+<div class="bg-ambient bg-ambient--bottom" aria-hidden="true"></div>
+
+<!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+     HEADER
+â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+<header class="header" role="banner">
+  <div class="header-inner">
+
+    <div class="header-brand">
+      <div class="header-brand-left">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 2v7c0 1.1.9 2 2 2h4v11"/>
+            <path d="M7 2v20"/>
+            <path d="M21 15V2a5 5 0 0 0-5 5v6h3v7"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name-en">Meal Planner</div>
+          <div class="header-date" id="headerDate"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="save-indicator" id="saveIndicator" title="ط­ط§ظ„ط© ط§ظ„ط­ظپط¸">
+          <span class="save-indicator__dot"></span>
+          <span id="saveLabel">â€”</span>
+        </span>
+        <button class="new-day-btn theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="طھط¨ط¯ظٹظ„ ط§ظ„ظˆط¶ط¹">
+          <svg id="themeIcon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span id="themeLabel">ظپط§طھط­</span>
+        </button>
+        <button class="new-day-btn" onclick="openNewDayConfirm()" title="ط§ط¨ط¯ط£ ظٹظˆظ… ط¬ط¯ظٹط¯">
+          <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+          ظٹظˆظ… ط¬ط¯ظٹط¯
+        </button>
+      </div>
+    </div>
+
+    <div class="header-cal-bar" id="headerCalBar">
+      <div class="header-cal-bar__fill" id="headerCalBarFill" style="width:0%"></div>
+    </div>
+
+    <div class="header-stats" role="group" aria-label="ط¥ط­طµط§ط¦ظٹط§طھ ط§ظ„ط³ط¹ط±ط§طھ">
+      <div class="stat-cell stat-cell--target" title="ط§ظ†ظ‚ط± ظ„طھط¹ط¯ظٹظ„ ط§ظ„ظ‡ط¯ظپ ط§ظ„ظٹظˆظ…ظٹ" onclick="openTargetEditor()">
+        <span class="stat-cell__label">ط§ظ„ظ‡ط¯ظپ</span>
+        <span class="stat-cell__value" data-stat="target">1460</span>
+        <span class="stat-cell__unit">ط³ط¹ط±ط© / ظٹظˆظ…</span>
+        <span class="stat-cell__edit-hint">âœڈï¸ڈ ط§ظ†ظ‚ط± ظ„ظ„طھط¹ط¯ظٹظ„</span>
+      </div>
+      <div class="stat-cell stat-cell--consumed" title="ط§ظ„ط³ط¹ط±ط§طھ ط§ظ„ظ…ظڈط³طھظ‡ظ„ظƒط© ط­طھظ‰ ط§ظ„ط¢ظ†">
+        <span class="stat-cell__label">ط§ظ„ظ…ظڈط³طھظ‡ظ„ظژظƒ</span>
+        <span class="stat-cell__value" data-stat="consumed">0</span>
+        <span class="stat-cell__unit">ط³ط¹ط±ط© ط­ط±ط§ط±ظٹط©</span>
+      </div>
+      <div class="stat-cell stat-cell--remaining" title="ط§ظ„ط³ط¹ط±ط§طھ ط§ظ„ظ…طھط¨ظ‚ظٹط© ظ…ظ† ط§ظ„ظ‡ط¯ظپ">
+        <span class="stat-cell__label">ط§ظ„ظ…طھط¨ظ‚ظ‘ظٹ</span>
+        <span class="stat-cell__value" data-stat="remaining">0</span>
+        <span class="stat-cell__unit">ط³ط¹ط±ط© ط­ط±ط§ط±ظٹط©</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+
+<!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+     MAIN
+â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+<main class="main" role="main">
+
+  <div id="restoreBannerSlot"></div>
+
+  <!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ STREAK BANNER â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+  <div class="streak-banner" id="streakBanner" title="ط£ظٹط§ظ… ظ…طھطھط§ظ„ظٹط© ظ…ط¹ طھطھط¨ط¹ ط§ظ„ظˆط¬ط¨ط§طھ">
+    <div class="streak-banner__fire" id="streakFire">ًں”¥</div>
+    <div class="streak-banner__content">
+      <div class="streak-banner__title" id="streakTitle">ط§ط¨ط¯ط£ ط±ط­ظ„طھظƒ ط§ظ„ظٹظˆظ…!</div>
+      <div class="streak-banner__sub" id="streakSub">ط³ط¬ظ‘ظ„ ظˆط¬ط¨ط§طھظƒ ظٹظˆظ…ظٹط§ظ‹ ظ„ظ„ط­ظپط§ط¸ ط¹ظ„ظ‰ ط³ظ„ط³ظ„ط© ط¥ظ†ط¬ط§ط²ط§طھظƒ</div>
+    </div>
+    <div style="text-align:center;flex-shrink:0">
+      <div class="streak-banner__count" id="streakCount">0</div>
+      <div class="streak-banner__unit">ظٹظˆظ… ظ…طھطھط§ظ„ظٹ</div>
+    </div>
+  </div>
+
+  <!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ QUOTE STRIP â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+  <div class="quote-strip" id="quoteStrip" onclick="rotateQuote()" title="ط§ظ†ظ‚ط± ظ„ظ„ط§ظ‚طھط¨ط§ط³ ط§ظ„طھط§ظ„ظٹ">
+    <div class="quote-strip__icon">ًں’¬</div>
+    <div class="quote-strip__text" id="quoteText">ط¬ط³ط¯ظƒ ظٹط³ظ…ط¹ظƒطŒ ط£ط·ط¹ظ…ظ‡ ط¨ط­ظƒظ…ط©.</div>
+    <div class="quote-strip__tap">ط§ظ†ظ‚ط± â†»</div>
+  </div>
+
+  <!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ NUTRITION DASHBOARD â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+  <section class="dashboard" id="nutritionDashboard" aria-label="ظ„ظˆط­ط© ط§ظ„طھط؛ط°ظٹط©">
+
+    <div class="dashboard__header">
+      <div class="dashboard__title-group">
+        <div class="dashboard__icon" aria-hidden="true">ًں“ٹ</div>
+        <div>
+          <div class="dashboard__title">Nutrition Dashboard</div>
+          <div class="dashboard__subtitle">ظ„ظˆط­ط© ط§ظ„ظ‚ظٹظ… ط§ظ„ط؛ط°ط§ط¦ظٹط© ط§ظ„ظٹظˆظ…ظٹط©</div>
+        </div>
+      </div>
+      <div class="dashboard__ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 52 52" aria-hidden="true">
+          <circle class="ring-bg"   cx="26" cy="26" r="22"/>
+          <circle class="ring-fill" id="ringFill" cx="26" cy="26" r="22"/>
+        </svg>
+        <div>
+          <div class="dashboard__pct-badge"><span id="dashCalPct">0</span>%</div>
+          <div class="dashboard__pct-label">ظ…ظ† ط§ظ„ظ‡ط¯ظپ</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dashboard__body">
+
+      <!-- Calories -->
+      <div class="dash-row" id="dashRow-cal">
+        <div class="dash-row__top">
+          <div class="dash-row__left">
+            <span class="dash-row__dot" style="background:var(--gold)"></span>
+            <span class="dash-row__name">Calories</span>
+            <span class="dash-row__name-ar">آ· ط³ط¹ط±ط§طھ</span>
+          </div>
+          <div class="dash-row__right">
+            <span class="dash-row__val" id="dashValCal" style="color:var(--gold)">0</span>
+            <span class="dash-row__of" id="dashOfCal">/ 1460 kcal</span>
+            <span class="dash-row__chip chip--empty" id="dashChipCal">â€”</span>
+          </div>
+        </div>
+        <div class="dash-row__track">
+          <div class="dash-row__fill" id="dashFillCal" style="background:var(--gold)"></div>
+        </div>
+      </div>
+
+      <div class="dashboard__divider"></div>
+
+      <!-- Protein -->
+      <div class="dash-row" id="dashRow-protein">
+        <div class="dash-row__top">
+          <div class="dash-row__left">
+            <span class="dash-row__dot" style="background:var(--protein)"></span>
+            <span class="dash-row__name">Protein</span>
+            <span class="dash-row__name-ar">آ· ط¨ط±ظˆطھظٹظ†</span>
+          </div>
+          <div class="dash-row__right">
+            <span class="dash-row__val" id="dashValProtein" style="color:var(--protein)">0</span>
+            <span class="dash-row__of" id="dashOfProtein">/ â€” g</span>
+            <span class="dash-row__chip chip--empty" id="dashChipProtein">â€”</span>
+          </div>
+        </div>
+        <div class="dash-row__track">
+          <div class="dash-row__fill" id="dashFillProtein" style="background:var(--protein)"></div>
+        </div>
+      </div>
+
+      <!-- Fat -->
+      <div class="dash-row" id="dashRow-fat">
+        <div class="dash-row__top">
+          <div class="dash-row__left">
+            <span class="dash-row__dot" style="background:var(--fat)"></span>
+            <span class="dash-row__name">Fat</span>
+            <span class="dash-row__name-ar">آ· ط¯ظ‡ظˆظ†</span>
+          </div>
+          <div class="dash-row__right">
+            <span class="dash-row__val" id="dashValFat" style="color:var(--fat)">0</span>
+            <span class="dash-row__of" id="dashOfFat">/ â€” g</span>
+            <span class="dash-row__chip chip--empty" id="dashChipFat">â€”</span>
+          </div>
+        </div>
+        <div class="dash-row__track">
+          <div class="dash-row__fill" id="dashFillFat" style="background:var(--fat)"></div>
+        </div>
+      </div>
+
+      <!-- Carbs -->
+      <div class="dash-row" id="dashRow-carbs">
+        <div class="dash-row__top">
+          <div class="dash-row__left">
+            <span class="dash-row__dot" style="background:var(--carbs)"></span>
+            <span class="dash-row__name">Carbs</span>
+            <span class="dash-row__name-ar">آ· ظƒط±ط¨ظˆظ‡ظٹط¯ط±ط§طھ</span>
+          </div>
+          <div class="dash-row__right">
+            <span class="dash-row__val" id="dashValCarbs" style="color:var(--carbs)">0</span>
+            <span class="dash-row__of" id="dashOfCarbs">/ â€” g</span>
+            <span class="dash-row__chip chip--empty" id="dashChipCarbs">â€”</span>
+          </div>
+        </div>
+        <div class="dash-row__track">
+          <div class="dash-row__fill" id="dashFillCarbs" style="background:var(--carbs)"></div>
+        </div>
+      </div>
+
+      <!-- Vegetables -->
+      <div class="dash-row" id="dashRow-veg">
+        <div class="dash-row__top">
+          <div class="dash-row__left">
+            <span class="dash-row__dot" style="background:var(--veg)"></span>
+            <span class="dash-row__name">Vegetables</span>
+            <span class="dash-row__name-ar">آ· ط®ط¶ط±ظˆط§طھ</span>
+          </div>
+          <div class="dash-row__right">
+            <span class="dash-row__val" id="dashValVeg" style="color:var(--veg)">0</span>
+            <span class="dash-row__of">/ 400 g</span>
+            <span class="dash-row__chip chip--empty" id="dashChipVeg">â€”</span>
+          </div>
+        </div>
+        <div class="dash-row__track">
+          <div class="dash-row__fill" id="dashFillVeg" style="background:var(--veg)"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Macro summary footer -->
+    <div class="dashboard__macro-summary" role="group" aria-label="ظ…ظ„ط®طµ ط§ظ„ظ…ط§ظƒط±ظˆط²" style="grid-template-columns: repeat(5, 1fr)">
+      <div class="macro-sum-cell">
+        <span class="macro-sum-cell__val" id="sumCal" style="color:var(--gold)">0</span>
+        <span class="macro-sum-cell__label">ط³ط¹ط±ط§طھ</span>
+      </div>
+      <div class="macro-sum-cell">
+        <span class="macro-sum-cell__val" id="sumProtein" style="color:var(--protein)">0g</span>
+        <span class="macro-sum-cell__label">ط¨ط±ظˆطھظٹظ†</span>
+      </div>
+      <div class="macro-sum-cell">
+        <span class="macro-sum-cell__val" id="sumFat" style="color:var(--fat)">0g</span>
+        <span class="macro-sum-cell__label">ط¯ظ‡ظˆظ†</span>
+      </div>
+      <div class="macro-sum-cell">
+        <span class="macro-sum-cell__val" id="sumCarbs" style="color:var(--carbs)">0g</span>
+        <span class="macro-sum-cell__label">ظƒط§ط±ط¨</span>
+      </div>
+      <div class="macro-sum-cell">
+        <span class="macro-sum-cell__val" id="sumVeg" style="color:var(--veg)">0g</span>
+        <span class="macro-sum-cell__label">ط®ط¶ط§ط±</span>
+      </div>
+    </div>
+
+    <!-- Macro donut chart -->
+    <div class="macro-donut-wrap">
+      <div class="macro-donut-wrap__title">ط§ظ„طھظˆط²ظٹط¹</div>
+      <svg id="macroDonutSvg" viewBox="0 0 70 70">
+        <circle cx="35" cy="35" r="28" fill="none" stroke="var(--surface-3)" stroke-width="10"/>
+        <circle id="donutProtein" cx="35" cy="35" r="28" fill="none" stroke="var(--protein)" stroke-width="10"
+          stroke-dasharray="0 175.9" stroke-linecap="butt" transform="rotate(-90 35 35)"
+          style="transition:stroke-dasharray .6s cubic-bezier(.4,0,.2,1)"/>
+        <circle id="donutFat" cx="35" cy="35" r="28" fill="none" stroke="var(--fat)" stroke-width="10"
+          stroke-dasharray="0 175.9" stroke-linecap="butt" transform="rotate(-90 35 35)"
+          style="transition:stroke-dasharray .6s cubic-bezier(.4,0,.2,1)"/>
+        <circle id="donutCarbs" cx="35" cy="35" r="28" fill="none" stroke="var(--carbs)" stroke-width="10"
+          stroke-dasharray="0 175.9" stroke-linecap="butt" transform="rotate(-90 35 35)"
+          style="transition:stroke-dasharray .6s cubic-bezier(.4,0,.2,1)"/>
+        <text x="35" y="39" text-anchor="middle" font-size="9" fill="var(--text-muted)" font-family="var(--font-body)">kcal</text>
+      </svg>
+      <div class="macro-donut-legend">
+        <div class="donut-legend-item">
+          <div class="donut-legend-dot" style="background:var(--protein)"></div>
+          <div class="donut-legend-label">ط¨ط±ظˆطھظٹظ†</div>
+          <div class="donut-legend-val" id="donutValP">0g</div>
+          <div class="donut-legend-pct" id="donutPctP">0%</div>
+        </div>
+        <div class="donut-legend-item">
+          <div class="donut-legend-dot" style="background:var(--fat)"></div>
+          <div class="donut-legend-label">ط¯ظ‡ظˆظ†</div>
+          <div class="donut-legend-val" id="donutValF">0g</div>
+          <div class="donut-legend-pct" id="donutPctF">0%</div>
+        </div>
+        <div class="donut-legend-item">
+          <div class="donut-legend-dot" style="background:var(--carbs)"></div>
+          <div class="donut-legend-label">ظƒط§ط±ط¨</div>
+          <div class="donut-legend-val" id="donutValC">0g</div>
+          <div class="donut-legend-pct" id="donutPctC">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calorie pacing bar -->
+    <div class="pacing-bar-wrap">
+      <div class="pacing-bar-label">
+        <span>طھظ‚ط¯ظ… ط§ظ„ظٹظˆظ… ط¨ط§ظ„ط³ط§ط¹ط©</span>
+        <span id="pacingHint" style="color:var(--gold)">â€”</span>
+      </div>
+      <div class="pacing-bar-track" id="pacingBarTrack">
+        <div class="pacing-bar-fill" id="pacingBarFill" style="width:0%"></div>
+        <div class="pacing-marker" id="pacingMarker" style="right:50%">
+          <span class="pacing-marker-label">ط§ظ„ط¢ظ†</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ BREAKFAST â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+  <section class="meal-section" data-meal="breakfast" aria-label="ظˆط¬ط¨ط© ط§ظ„ط¥ظپط·ط§ط±">
+    <div class="meal-section__header" onclick="toggleMealCollapse(this, event)">
+      <div class="meal-section__title-group">
+        <svg class="meal-section__collapse-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        <div class="meal-section__emoji" aria-hidden="true">ًںŒ…</div>
+        <div>
+          <div class="meal-section__name-en">Breakfast</div>
+          <div class="meal-section__name-ar">ظˆط¬ط¨ط© ط§ظ„ط¥ظپط·ط§ط±</div>
+        </div>
+      </div>
+      <div class="meal-header-actions">
+        <button class="meal-reset-btn" id="resetBtn-breakfast" onclick="resetMeal('breakfast')" title="ظ…ط³ط­ ظƒظ„ ط§ظ„ط¥ظپط·ط§ط±">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+          ظ…ط³ط­ ط§ظ„ظˆط¬ط¨ط©
+        </button>
+        <span class="meal-section__cal-badge" data-meal="breakfast" data-field="cal-badge">â€” ط³ط¹ط±ط©</span>
+      </div>
+    </div>
+
+    <div class="meal-section__items">
+      <div class="meal-item" data-meal="breakfast" data-macro="protein">
+        <div class="meal-item__icon" aria-hidden="true">ًں¥©</div>
+        <div class="meal-item__labels">
+          <span class="meal-item__label-en">Protein</span>
+          <span class="meal-item__label-ar">ط¨ط±ظˆطھظٹظ†</span>
+        </div>
+        <div class="meal-item__value-container">
+          <span class="meal-item__dot"></span>
+          <div class="meal-item__value-box">
+            <span class="meal-item__value" data-meal="breakfast" data-macro="protein" data-field="grams">â€”</span>
+            <span class="meal-item__unit">ط¬ط±ط§ظ…</span>
+          </div>
+        </div>
+        <div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div>
+      </div>
+      <div class="meal-item" data-meal="breakfast" data-macro="fat">
+        <div class="meal-item__icon" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" style="width:18px;height:18px;flex-shrink:0" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M12 3 C12 3 5 10.5 5 15 A7 7 0 0 0 19 15 C19 10.5 12 3 12 3Z" fill="rgba(212,166,86,.75)" stroke="rgba(212,166,86,.4)" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M9 16 Q10.5 13.5 13 14" stroke="rgba(255,255,255,.45)" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+</svg></div>
+        <div class="meal-item__labels">
+          <span class="meal-item__label-en">Fat</span>
+          <span class="meal-item__label-ar">ط¯ظ‡ظˆظ†</span>
+        </div>
+        <div class="meal-item__value-container">
+          <span class="meal-item__dot"></span>
+          <div class="meal-item__value-box">
+            <span class="meal-item__value" data-meal="breakfast" data-macro="fat" data-field="grams">â€”</span>
+            <span class="meal-item__unit">ط¬ط±ط§ظ…</span>
+          </div>
+        </div>
+        <div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div>
+      </div>
+      <div class="meal-item" data-meal="breakfast" data-macro="carbs">
+        <div class="meal-item__icon" aria-hidden="true">ًںŒ¾</div>
+        <div class="meal-item__labels">
+          <span class="meal-item__label-en">Carbs</span>
+          <span class="meal-item__label-ar">ظƒط±ط¨ظˆظ‡ظٹط¯ط±ط§طھ</span>
+        </div>
+        <div class="meal-item__value-container">
+          <span class="meal-item__dot"></span>
+          <div class="meal-item__value-box">
+            <span class="meal-item__value" data-meal="breakfast" data-macro="carbs" data-field="grams">â€”</span>
+            <span class="meal-item__unit">ط¬ط±ط§ظ…</span>
+          </div>
+        </div>
+        <div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div>
+      </div>
+      <div class="meal-item" data-meal="breakfast" data-macro="veg">
+        <div class="meal-item__icon" aria-hidden="true">ًں¥¦</div>
+        <div class="meal-item__labels">
+          <span class="meal-item__label-en">Vegetables</span>
+          <span class="meal-item__label-ar">ط®ط¶ط±ظˆط§طھ</span>
+        </div>
+        <div class="meal-item__value-container">
+          <span class="meal-item__dot"></span>
+          <div class="meal-item__value-box">
+            <span class="meal-item__value" data-meal="breakfast" data-macro="veg" data-field="grams">â€”</span>
+            <span class="meal-item__unit">ط¬ط±ط§ظ…</span>
+          </div>
+        </div>
+        <div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="food-log" data-meal="breakfast" data-field="food-log"></div>
+    <div class="add-btn-wrap" id="addWrap-breakfast">
+      <button class="meal-section__add-btn" onclick="toggleAddDropdown('breakfast', event)">
+        <span class="add-btn-wrap__left">
+          <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          ط£ط¶ظپ ط·ط¹ط§ظ…ط§ظ‹
+        </span>
+        <svg class="add-btn-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="add-dropdown" id="addDropdown-breakfast">
+        <button class="add-dropdown__item" onclick="closeAllDropdowns(); openFoodModal('breakfast')">
+          <div class="add-dropdown__icon add-dropdown__icon--food">ًں”چ</div>
+          <div class="add-dropdown__text"><span class="add-dropdown__label">ط¥ط¶ط§ظپط© ط·ط¹ط§ظ…</span><span class="add-dropdown__sub">ط§ط¨ط­ط« ظپظٹ ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھ</span></div>
+          <span class="add-dropdown__arrow">â€؛</span>
+        </button>
+        <button class="add-dropdown__item" onclick="closeAllDropdowns(); openBuilderModalForMeal('breakfast')">
+          <div class="add-dropdown__icon add-dropdown__icon--custom">ًںچ³</div>
+          <div class="add-dropdown__text"><span class="add-dropdown__label">ط¥ظ†ط´ط§ط، ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط©</span><span class="add-dropdown__sub">ط§ط¯ظ…ط¬ ط£ظƒط«ط± ظ…ظ† ظ…ظƒظˆظ‘ظ†</span></div>
+          <span class="add-dropdown__arrow">â€؛</span>
+        </button>
+        <button class="add-dropdown__item add-dropdown__item--saved" onclick="closeAllDropdowns(); openSavedMealsPicker('breakfast')">
+          <div class="add-dropdown__icon add-dropdown__icon--saved">ًں“‹</div>
+          <div class="add-dropdown__text"><span class="add-dropdown__label">ظˆط¬ط¨ط§طھظٹ ط§ظ„ظ…ط­ظپظˆط¸ط©</span><span class="add-dropdown__sub">ط£ط¶ظپ ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط© ط³ط§ط¨ظ‚ط©</span></div>
+          <span class="add-dropdown__arrow">â€؛</span>
+        </button>
+      </div>
+    </div>
+    <div class="meal-section__footer">
+      <span class="meal-section__footer-label">ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ظˆط¬ط¨ط©</span>
+      <div class="meal-section__footer-total">
+        <span class="meal-section__footer-cal" data-meal="breakfast" data-field="total-cal">â€”</span>
+        <span class="meal-section__footer-unit">ط³ط¹ط±ط© ط­ط±ط§ط±ظٹط©</span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ LUNCH â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+  <section class="meal-section" data-meal="lunch" aria-label="ظˆط¬ط¨ط© ط§ظ„ط؛ط¯ط§ط،">
+    <div class="meal-section__header" onclick="toggleMealCollapse(this, event)">
+      <div class="meal-section__title-group">
+        <svg class="meal-section__collapse-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        <div class="meal-section__emoji" aria-hidden="true">âک€ï¸ڈ</div>
+        <div>
+          <div class="meal-section__name-en">Lunch</div>
+          <div class="meal-section__name-ar">ظˆط¬ط¨ط© ط§ظ„ط؛ط¯ط§ط،</div>
+        </div>
+      </div>
+      <div class="meal-header-actions">
+        <button class="meal-reset-btn" id="resetBtn-lunch" onclick="resetMeal('lunch')" title="ظ…ط³ط­ ظƒظ„ ط§ظ„ط؛ط¯ط§ط،">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+          ظ…ط³ط­ ط§ظ„ظˆط¬ط¨ط©
+        </button>
+        <span class="meal-section__cal-badge" data-meal="lunch" data-field="cal-badge">â€” ط³ط¹ط±ط©</span>
+      </div>
+    </div>
+    <div class="meal-section__items">
+      <div class="meal-item" data-meal="lunch" data-macro="protein">
+        <div class="meal-item__icon" aria-hidden="true">ًں¥©</div>
+        <div class="meal-item__labels"><span class="meal-item__label-en">Protein</span><span class="meal-item__label-ar">ط¨ط±ظˆطھظٹظ†</span></div>
+        <div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="lunch" data-macro="protein" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div>
+        <div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div>
+      </div>
+      <div class="meal-item" data-meal="lunch" data-macro="fat">
+        <div class="meal-item__icon" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" style="width:18px;height:18px;flex-shrink:0" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M12 3 C12 3 5 10.5 5 15 A7 7 0 0 0 19 15 C19 10.5 12 3 12 3Z" fill="rgba(212,166,86,.75)" stroke="rgba(212,166,86,.4)" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M9 16 Q10.5 13.5 13 14" stroke="rgba(255,255,255,.45)" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+</svg></div>
+        <div class="meal-item__labels"><span class="meal-item__label-en">Fat</span><span class="meal-item__label-ar">ط¯ظ‡ظˆظ†</span></div>
+        <div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="lunch" data-macro="fat" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div>
+        <div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div>
+      </div>
+      <div class="meal-item" data-meal="lunch" data-macro="carbs">
+        <div class="meal-item__icon" aria-hidden="true">ًںŒ¾</div>
+        <div class="meal-item__labels"><span class="meal-item__label-en">Carbs</span><span class="meal-item__label-ar">ظƒط±ط¨ظˆظ‡ظٹط¯ط±ط§طھ</span></div>
+        <div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="lunch" data-macro="carbs" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div>
+        <div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div>
+      </div>
+      <div class="meal-item" data-meal="lunch" data-macro="veg">
+        <div class="meal-item__icon" aria-hidden="true">ًں¥¦</div>
+        <div class="meal-item__labels"><span class="meal-item__label-en">Vegetables</span><span class="meal-item__label-ar">ط®ط¶ط±ظˆط§طھ</span></div>
+        <div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="lunch" data-macro="veg" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div>
+        <div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div>
+      </div>
+    </div>
+    <div class="food-log" data-meal="lunch" data-field="food-log"></div>
+    <div class="add-btn-wrap" id="addWrap-lunch">
+      <button class="meal-section__add-btn" onclick="toggleAddDropdown('lunch', event)">
+        <span class="add-btn-wrap__left">
+          <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          ط£ط¶ظپ ط·ط¹ط§ظ…ط§ظ‹
+        </span>
+        <svg class="add-btn-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="add-dropdown" id="addDropdown-lunch">
+        <button class="add-dropdown__item" onclick="closeAllDropdowns(); openFoodModal('lunch')"><div class="add-dropdown__icon add-dropdown__icon--food">ًں”چ</div><div class="add-dropdown__text"><span class="add-dropdown__label">ط¥ط¶ط§ظپط© ط·ط¹ط§ظ…</span><span class="add-dropdown__sub">ط§ط¨ط­ط« ظپظٹ ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھ</span></div><span class="add-dropdown__arrow">â€؛</span></button>
+        <button class="add-dropdown__item" onclick="closeAllDropdowns(); openBuilderModalForMeal('lunch')"><div class="add-dropdown__icon add-dropdown__icon--custom">ًںچ³</div><div class="add-dropdown__text"><span class="add-dropdown__label">ط¥ظ†ط´ط§ط، ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط©</span><span class="add-dropdown__sub">ط§ط¯ظ…ط¬ ط£ظƒط«ط± ظ…ظ† ظ…ظƒظˆظ‘ظ†</span></div><span class="add-dropdown__arrow">â€؛</span></button>
+        <button class="add-dropdown__item add-dropdown__item--saved" onclick="closeAllDropdowns(); openSavedMealsPicker('lunch')"><div class="add-dropdown__icon add-dropdown__icon--saved">ًں“‹</div><div class="add-dropdown__text"><span class="add-dropdown__label">ظˆط¬ط¨ط§طھظٹ ط§ظ„ظ…ط­ظپظˆط¸ط©</span><span class="add-dropdown__sub">ط£ط¶ظپ ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط© ط³ط§ط¨ظ‚ط©</span></div><span class="add-dropdown__arrow">â€؛</span></button>
+      </div>
+    </div>
+    <div class="meal-section__footer">
+      <span class="meal-section__footer-label">ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ظˆط¬ط¨ط©</span>
+      <div class="meal-section__footer-total">
+        <span class="meal-section__footer-cal" data-meal="lunch" data-field="total-cal">â€”</span>
+        <span class="meal-section__footer-unit">ط³ط¹ط±ط© ط­ط±ط§ط±ظٹط©</span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ DINNER â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+  <section class="meal-section" data-meal="dinner" aria-label="ظˆط¬ط¨ط© ط§ظ„ط¹ط´ط§ط،">
+    <div class="meal-section__header" onclick="toggleMealCollapse(this, event)">
+      <div class="meal-section__title-group">
+        <svg class="meal-section__collapse-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        <div class="meal-section__emoji" aria-hidden="true">ًںŒ™</div>
+        <div>
+          <div class="meal-section__name-en">Dinner</div>
+          <div class="meal-section__name-ar">ظˆط¬ط¨ط© ط§ظ„ط¹ط´ط§ط،</div>
+        </div>
+      </div>
+      <div class="meal-header-actions">
+        <button class="meal-reset-btn" id="resetBtn-dinner" onclick="resetMeal('dinner')" title="ظ…ط³ط­ ظƒظ„ ط§ظ„ط¹ط´ط§ط،">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+          ظ…ط³ط­ ط§ظ„ظˆط¬ط¨ط©
+        </button>
+        <span class="meal-section__cal-badge" data-meal="dinner" data-field="cal-badge">â€” ط³ط¹ط±ط©</span>
+      </div>
+    </div>
+    <div class="meal-section__items">
+      <div class="meal-item" data-meal="dinner" data-macro="protein"><div class="meal-item__icon" aria-hidden="true">ًں¥©</div><div class="meal-item__labels"><span class="meal-item__label-en">Protein</span><span class="meal-item__label-ar">ط¨ط±ظˆطھظٹظ†</span></div><div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="dinner" data-macro="protein" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div><div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div></div>
+      <div class="meal-item" data-meal="dinner" data-macro="fat"><div class="meal-item__icon" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" style="width:18px;height:18px;flex-shrink:0" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M12 3 C12 3 5 10.5 5 15 A7 7 0 0 0 19 15 C19 10.5 12 3 12 3Z" fill="rgba(212,166,86,.75)" stroke="rgba(212,166,86,.4)" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M9 16 Q10.5 13.5 13 14" stroke="rgba(255,255,255,.45)" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+</svg></div><div class="meal-item__labels"><span class="meal-item__label-en">Fat</span><span class="meal-item__label-ar">ط¯ظ‡ظˆظ†</span></div><div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="dinner" data-macro="fat" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div><div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div></div>
+      <div class="meal-item" data-meal="dinner" data-macro="carbs"><div class="meal-item__icon" aria-hidden="true">ًںŒ¾</div><div class="meal-item__labels"><span class="meal-item__label-en">Carbs</span><span class="meal-item__label-ar">ظƒط±ط¨ظˆظ‡ظٹط¯ط±ط§طھ</span></div><div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="dinner" data-macro="carbs" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div><div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div></div>
+      <div class="meal-item" data-meal="dinner" data-macro="veg"><div class="meal-item__icon" aria-hidden="true">ًں¥¦</div><div class="meal-item__labels"><span class="meal-item__label-en">Vegetables</span><span class="meal-item__label-ar">ط®ط¶ط±ظˆط§طھ</span></div><div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="dinner" data-macro="veg" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div><div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div></div>
+    </div>
+    <div class="food-log" data-meal="dinner" data-field="food-log"></div>
+    <div class="add-btn-wrap" id="addWrap-dinner">
+      <button class="meal-section__add-btn" onclick="toggleAddDropdown('dinner', event)">
+        <span class="add-btn-wrap__left">
+          <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          ط£ط¶ظپ ط·ط¹ط§ظ…ط§ظ‹
+        </span>
+        <svg class="add-btn-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="add-dropdown" id="addDropdown-dinner">
+        <button class="add-dropdown__item" onclick="closeAllDropdowns(); openFoodModal('dinner')"><div class="add-dropdown__icon add-dropdown__icon--food">ًں”چ</div><div class="add-dropdown__text"><span class="add-dropdown__label">ط¥ط¶ط§ظپط© ط·ط¹ط§ظ…</span><span class="add-dropdown__sub">ط§ط¨ط­ط« ظپظٹ ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھ</span></div><span class="add-dropdown__arrow">â€؛</span></button>
+        <button class="add-dropdown__item" onclick="closeAllDropdowns(); openBuilderModalForMeal('dinner')"><div class="add-dropdown__icon add-dropdown__icon--custom">ًںچ³</div><div class="add-dropdown__text"><span class="add-dropdown__label">ط¥ظ†ط´ط§ط، ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط©</span><span class="add-dropdown__sub">ط§ط¯ظ…ط¬ ط£ظƒط«ط± ظ…ظ† ظ…ظƒظˆظ‘ظ†</span></div><span class="add-dropdown__arrow">â€؛</span></button>
+        <button class="add-dropdown__item add-dropdown__item--saved" onclick="closeAllDropdowns(); openSavedMealsPicker('dinner')"><div class="add-dropdown__icon add-dropdown__icon--saved">ًں“‹</div><div class="add-dropdown__text"><span class="add-dropdown__label">ظˆط¬ط¨ط§طھظٹ ط§ظ„ظ…ط­ظپظˆط¸ط©</span><span class="add-dropdown__sub">ط£ط¶ظپ ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط© ط³ط§ط¨ظ‚ط©</span></div><span class="add-dropdown__arrow">â€؛</span></button>
+      </div>
+    </div>
+    <div class="meal-section__footer">
+      <span class="meal-section__footer-label">ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ظˆط¬ط¨ط©</span>
+      <div class="meal-section__footer-total">
+        <span class="meal-section__footer-cal" data-meal="dinner" data-field="total-cal">â€”</span>
+        <span class="meal-section__footer-unit">ط³ط¹ط±ط© ط­ط±ط§ط±ظٹط©</span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ SNACKS â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+  <section class="meal-section" data-meal="snacks" aria-label="ظˆط¬ط¨ط§طھ ط®ظپظٹظپط©">
+    <div class="meal-section__header" onclick="toggleMealCollapse(this, event)">
+      <div class="meal-section__title-group">
+        <svg class="meal-section__collapse-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        <div class="meal-section__emoji" aria-hidden="true">ًںچژ</div>
+        <div>
+          <div class="meal-section__name-en">Snacks</div>
+          <div class="meal-section__name-ar">ظˆط¬ط¨ط§طھ ط®ظپظٹظپط©</div>
+        </div>
+      </div>
+      <div class="meal-header-actions">
+        <button class="meal-reset-btn" id="resetBtn-snacks" onclick="resetMeal('snacks')" title="ظ…ط³ط­ ظƒظ„ ط§ظ„ظˆط¬ط¨ط§طھ ط§ظ„ط®ظپظٹظپط©">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+          ظ…ط³ط­ ط§ظ„ظˆط¬ط¨ط©
+        </button>
+        <span class="meal-section__cal-badge" data-meal="snacks" data-field="cal-badge">â€” ط³ط¹ط±ط©</span>
+      </div>
+    </div>
+    <div class="meal-section__items">
+      <div class="meal-item" data-meal="snacks" data-macro="protein"><div class="meal-item__icon" aria-hidden="true">ًں¥©</div><div class="meal-item__labels"><span class="meal-item__label-en">Protein</span><span class="meal-item__label-ar">ط¨ط±ظˆطھظٹظ†</span></div><div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="snacks" data-macro="protein" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div><div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div></div>
+      <div class="meal-item" data-meal="snacks" data-macro="fat"><div class="meal-item__icon" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" style="width:18px;height:18px;flex-shrink:0" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M12 3 C12 3 5 10.5 5 15 A7 7 0 0 0 19 15 C19 10.5 12 3 12 3Z" fill="rgba(212,166,86,.75)" stroke="rgba(212,166,86,.4)" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M9 16 Q10.5 13.5 13 14" stroke="rgba(255,255,255,.45)" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+</svg></div><div class="meal-item__labels"><span class="meal-item__label-en">Fat</span><span class="meal-item__label-ar">ط¯ظ‡ظˆظ†</span></div><div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="snacks" data-macro="fat" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div><div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div></div>
+      <div class="meal-item" data-meal="snacks" data-macro="carbs"><div class="meal-item__icon" aria-hidden="true">ًںŒ¾</div><div class="meal-item__labels"><span class="meal-item__label-en">Carbs</span><span class="meal-item__label-ar">ظƒط±ط¨ظˆظ‡ظٹط¯ط±ط§طھ</span></div><div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="snacks" data-macro="carbs" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div><div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div></div>
+      <div class="meal-item" data-meal="snacks" data-macro="veg"><div class="meal-item__icon" aria-hidden="true">ًں¥¦</div><div class="meal-item__labels"><span class="meal-item__label-en">Vegetables</span><span class="meal-item__label-ar">ط®ط¶ط±ظˆط§طھ</span></div><div class="meal-item__value-container"><span class="meal-item__dot"></span><div class="meal-item__value-box"><span class="meal-item__value" data-meal="snacks" data-macro="veg" data-field="grams">â€”</span><span class="meal-item__unit">ط¬ط±ط§ظ…</span></div></div><div class="meal-item__progress-track"><div class="meal-item__progress-fill"></div></div></div>
+    </div>
+    <div class="food-log" data-meal="snacks" data-field="food-log"></div>
+    <div class="add-btn-wrap" id="addWrap-snacks">
+      <button class="meal-section__add-btn" onclick="toggleAddDropdown('snacks', event)">
+        <span class="add-btn-wrap__left">
+          <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          ط£ط¶ظپ ط·ط¹ط§ظ…ط§ظ‹
+        </span>
+        <svg class="add-btn-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="add-dropdown" id="addDropdown-snacks">
+        <button class="add-dropdown__item" onclick="closeAllDropdowns(); openFoodModal('snacks')"><div class="add-dropdown__icon add-dropdown__icon--food">ًں”چ</div><div class="add-dropdown__text"><span class="add-dropdown__label">ط¥ط¶ط§ظپط© ط·ط¹ط§ظ…</span><span class="add-dropdown__sub">ط§ط¨ط­ط« ظپظٹ ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھ</span></div><span class="add-dropdown__arrow">â€؛</span></button>
+        <button class="add-dropdown__item" onclick="closeAllDropdowns(); openBuilderModalForMeal('snacks')"><div class="add-dropdown__icon add-dropdown__icon--custom">ًںچ³</div><div class="add-dropdown__text"><span class="add-dropdown__label">ط¥ظ†ط´ط§ط، ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط©</span><span class="add-dropdown__sub">ط§ط¯ظ…ط¬ ط£ظƒط«ط± ظ…ظ† ظ…ظƒظˆظ‘ظ†</span></div><span class="add-dropdown__arrow">â€؛</span></button>
+        <button class="add-dropdown__item add-dropdown__item--saved" onclick="closeAllDropdowns(); openSavedMealsPicker('snacks')"><div class="add-dropdown__icon add-dropdown__icon--saved">ًں“‹</div><div class="add-dropdown__text"><span class="add-dropdown__label">ظˆط¬ط¨ط§طھظٹ ط§ظ„ظ…ط­ظپظˆط¸ط©</span><span class="add-dropdown__sub">ط£ط¶ظپ ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط© ط³ط§ط¨ظ‚ط©</span></div><span class="add-dropdown__arrow">â€؛</span></button>
+      </div>
+    </div>
+    <div class="meal-section__footer">
+      <span class="meal-section__footer-label">ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ظˆط¬ط¨ط©</span>
+      <div class="meal-section__footer-total">
+        <span class="meal-section__footer-cal" data-meal="snacks" data-field="total-cal">â€”</span>
+        <span class="meal-section__footer-unit">ط³ط¹ط±ط© ط­ط±ط§ط±ظٹط©</span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ WATER TRACKER â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+  <section class="water-section" aria-label="ظ…طھطھط¨ط¹ ط§ظ„ظ…ط§ط،">
+    <div class="water-section__header">
+      <div class="water-section__title-group">
+        <div class="water-section__emoji">ًں’§</div>
+        <div>
+          <div class="water-section__name">Water Tracker</div>
+          <div class="water-section__sub">ظ…طھطھط¨ط¹ ط´ط±ط¨ ط§ظ„ظ…ط§ط، ط§ظ„ظٹظˆظ…ظٹ</div>
+        </div>
+      </div>
+      <span class="water-section__badge" id="waterBadge">0 ظ…ظ„</span>
+    </div>
+    <div class="water-section__body">
+      <div class="water-bottles" id="waterBottles"></div>
+      <div class="water-progress-wrap">
+        <div class="water-progress-label">
+          <span class="water-progress-label__text">ط§ظ„طھظ‚ط¯ظ… ط§ظ„ظٹظˆظ…ظٹ</span>
+          <span class="water-progress-label__val" id="waterProgressLabel">0 / 2400 ظ…ظ„</span>
+        </div>
+        <div class="water-progress-track">
+          <div class="water-progress-fill" id="waterProgressFill"></div>
+        </div>
+      </div>
+      <div class="water-controls">
+        <button class="water-ctrl-btn" onclick="waterAddBottle()">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          ط£ط¶ظپ ط²ط¬ط§ط¬ط© (600ml)
+        </button>
+        <button class="water-ctrl-btn water-ctrl-btn--reset" onclick="waterReset()">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+          ط¥ط¹ط§ط¯ط© طھط¹ظٹظٹظ†
+        </button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ SMART SUGGESTIONS â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+  <section class="smart-suggestions" id="smartSuggestionsSection" aria-label="ط§ظ„ط§ظ‚طھط±ط§ط­ط§طھ ط§ظ„ط°ظƒظٹط©">
+    <div class="smart-suggestions__header">
+      <div class="smart-suggestions__title-group">
+        <div class="smart-suggestions__icon">ًں§ </div>
+        <div>
+          <div class="smart-suggestions__title">Smart Suggestions</div>
+          <div class="smart-suggestions__subtitle">ط§ظ‚طھط±ط§ط­ط§طھ ط°ظƒظٹط© ط¨ظ†ط§ط،ظ‹ ط¹ظ„ظ‰ ظ…ط§ طھط¨ظ‚ظ‰ ظ…ظ† ط£ظ‡ط¯ط§ظپظƒ</div>
+        </div>
+      </div>
+      <div class="smart-suggestions__header-right">
+        <span class="smart-suggestions__badge" id="smartSuggestionsBadge">AI</span>
+        <button class="smart-suggestions__refresh-btn" id="smartRefreshBtn" onclick="SmartEngine.refresh()" title="طھط­ط¯ظٹط« ط§ظ„ط§ظ‚طھط±ط§ط­ط§طھ">
+          â†»
+        </button>
+      </div>
+    </div>
+    <div class="smart-suggestions__controls">
+      <span class="smart-suggestions__controls-label">ط£ط¶ظپ ط¥ظ„ظ‰:</span>
+      <div class="smart-meal-chips" id="smartMealChips">
+        <button class="smart-meal-chip active" data-meal="breakfast" onclick="SmartEngine.setTargetMeal('breakfast', this)">ًںŒ… ط¥ظپط·ط§ط±</button>
+        <button class="smart-meal-chip" data-meal="lunch" onclick="SmartEngine.setTargetMeal('lunch', this)">âک€ï¸ڈ ط؛ط¯ط§ط،</button>
+        <button class="smart-meal-chip" data-meal="dinner" onclick="SmartEngine.setTargetMeal('dinner', this)">ًںŒ™ ط¹ط´ط§ط،</button>
+        <button class="smart-meal-chip" data-meal="snacks" onclick="SmartEngine.setTargetMeal('snacks', this)">ًںچژ ط®ظپظٹظپط©</button>
+      </div>
+    </div>
+    <div class="smart-deficit-row" id="smartDeficitRow">
+      <span class="smart-deficit-row__label">ط§ظ„ظ†ظ‚طµ:</span>
+      <!-- Filled by JS -->
+    </div>
+    <div class="smart-suggestions__body" id="smartSuggestionsBody">
+      <!-- Filled by JS -->
+    </div>
+  </section>
+  <section class="custom-meals-section" id="customMealsSection">
+    <div class="custom-meals-section__header">
+      <div class="custom-meals-section__title-group">
+        <div class="custom-meals-section__emoji">ًںچ³</div>
+        <div>
+          <div class="custom-meals-section__name">ظˆط¬ط¨ط§طھظٹ ط§ظ„ظ…ط±ظƒط¨ط©</div>
+          <div class="custom-meals-section__sub">Custom Meals Library</div>
+        </div>
+      </div>
+      <span id="customMealsCount" style="font-size:.66rem;color:var(--text-muted)">0 ظˆط¬ط¨ط©</span>
+    </div>
+    <div class="custom-meals-list" id="customMealsList">
+      <div class="custom-meals-empty" id="customMealsEmpty">
+        âœ¨ ظ„ظ… طھظ†ط´ط¦ ط£ظٹ ظˆط¬ط¨ط§طھ ظ…ط±ظƒط¨ط© ط¨ط¹ط¯<br>
+        <span style="font-size:.68rem">ط§ط¶ط؛ط· ط¹ظ„ظ‰ ط²ط± "ط¨ظ†ط§ط، ظˆط¬ط¨ط©" ظ„طھط¨ط¯ط£</span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ MEAL CALCULATOR â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+  <section class="fdb-builder-section" id="fdbBuilderSection" aria-label="ط­ط§ط³ط¨ط© ط§ظ„ظˆط¬ط¨ط©">
+    <div class="fdb-builder-section__header">
+      <div class="fdb-builder-section__title-group">
+        <div class="fdb-builder-section__emoji">ًں§®</div>
+        <div>
+          <div class="fdb-builder-section__name">Meal Calculator</div>
+          <div class="fdb-builder-section__sub">ط§ط­ط³ط¨ ظˆط¬ط¨طھظƒ ظ…ظ† ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھ â€” ظ„ظƒظ„ 100g</div>
+        </div>
+      </div>
+      <button class="fdb-btn fdb-btn--cancel" style="padding:5px 12px;font-size:.72rem" onclick="fdbMealReset()">ظ…ط³ط­</button>
+    </div>
+    <div class="fdb-inline-form">
+      <select class="fdb-inline-select" id="fdbMealFoodSelect">
+        <option value="">â€” ط§ط®طھط± ط·ط¹ط§ظ…ط§ظ‹ ظ…ظ† ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھ â€”</option>
+      </select>
+      <input class="fdb-grams-input" id="fdbMealGrams" type="number" value="100" min="1" max="5000" placeholder="100" />
+      <span class="fdb-grams-label">ط¬ط±ط§ظ…</span>
+      <button class="fdb-add-item-btn" onclick="fdbMealAddItem()">+ ط£ط¶ظپ</button>
+    </div>
+    <div id="fdbMealItemsList"></div>
+    <div class="fdb-totals-row" id="fdbTotalsRow" style="display:none">
+      <div class="fdb-totals-cell fdb-totals-cell--cal"><span class="fdb-totals-cell__val" id="fdbTotalCal">0</span><span class="fdb-totals-cell__label">ط³ط¹ط±ط§طھ</span></div>
+      <div class="fdb-totals-cell fdb-totals-cell--pro"><span class="fdb-totals-cell__val" id="fdbTotalPro">0g</span><span class="fdb-totals-cell__label">ط¨ط±ظˆطھظٹظ†</span></div>
+      <div class="fdb-totals-cell fdb-totals-cell--fat"><span class="fdb-totals-cell__val" id="fdbTotalFat">0g</span><span class="fdb-totals-cell__label">ط¯ظ‡ظˆظ†</span></div>
+      <div class="fdb-totals-cell fdb-totals-cell--carb"><span class="fdb-totals-cell__val" id="fdbTotalCarb">0g</span><span class="fdb-totals-cell__label">ظƒط§ط±ط¨</span></div>
+    </div>
+    <div class="fdb-builder-footer">
+      <select class="fdb-meal-select" id="fdbBuilderTargetMeal">
+        <option value="breakfast">ًںŒ… ط§ظ„ط¥ظپط·ط§ط±</option>
+        <option value="lunch" selected>âک€ï¸ڈ ط§ظ„ط؛ط¯ط§ط،</option>
+        <option value="dinner">ًںŒ™ ط§ظ„ط¹ط´ط§ط،</option>
+        <option value="snacks">ًںچژ ط®ظپظٹظپط©</option>
+      </select>
+      <button class="fdb-add-meal-btn" id="fdbAddMealBtn" disabled onclick="fdbMealCommit()">
+        âœ“ ط£ط¶ظپ ط§ظ„ظˆط¬ط¨ط© ظ„ظ„طھطھط¨ط¹
+      </button>
+    </div>
+  </section>
+
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- FAB: Build meal -->
+<button class="builder-fab" onclick="openBuilderModal()" title="ط¨ظ†ط§ط، ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط©">
+  <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  ط¨ظ†ط§ط، ظˆط¬ط¨ط©
+</button>
+
+<!-- FAB: Export Excel -->
+<button class="export-fab" onclick="exportToExcel()" title="طھطµط¯ظٹط± ط¥ظ„ظ‰ Excel">
+  <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+  طھطµط¯ظٹط± Excel
+</button>
+
+<!-- FAB: JSON Backup -->
+<button class="json-fab" onclick="openJsonModal()" title="ظ†ط³ط® ط§ط­طھظٹط§ط·ظٹ JSON">
+  <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+  ظ†ط³ط® / ط§ط³طھط¹ط§ط¯ط©
+</button>
+
+<!-- FAB: History -->
+<button class="history-fab" onclick="openHistoryModal()" title="ط³ط¬ظ„ ط§ظ„ط£ظٹط§ظ… ط§ظ„ط³ط§ط¨ظ‚ط©">
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+  ط§ظ„ط³ط¬ظ„
+  <span class="history-badge" id="historyFabBadge" style="display:none">0</span>
+</button>
+
+<!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+     HISTORY MODAL
+â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+<div class="modal-overlay" id="historyModal" role="dialog" aria-modal="true" aria-label="ط³ط¬ظ„ ط§ظ„ط£ظٹط§ظ… ط§ظ„ط³ط§ط¨ظ‚ط©">
+  <div class="modal history-modal">
+    <div class="modal__header">
+      <span class="modal__title">ًں“… ط³ط¬ظ„ ط§ظ„ط£ظٹط§ظ… ط§ظ„ط³ط§ط¨ظ‚ط©</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="fdb-count-badge" id="historyCount">0 ظٹظˆظ…</span>
+        <button class="modal__close" onclick="closeHistoryModal()" aria-label="ط¥ط؛ظ„ط§ظ‚">âœ•</button>
+      </div>
+    </div>
+    <div class="modal__body" id="historyBody">
+      <div class="history-empty">
+        <div class="history-empty__icon">ًں“‹</div>
+        <div>ظ„ط§ ظٹظˆط¬ط¯ ط³ط¬ظ„ ط£ظٹط§ظ… ط³ط§ط¨ظ‚ط© ط¨ط¹ط¯</div>
+        <div style="font-size:.72rem;margin-top:6px;color:var(--text-muted)">ط¹ظ†ط¯ ط¨ط¯ط، ظٹظˆظ… ط¬ط¯ظٹط¯ ط³ظٹظڈط­ظپط¸ ط§ظ„ظٹظˆظ… ط§ظ„ط­ط§ظ„ظٹ ظ‡ظ†ط§ طھظ„ظ‚ط§ط¦ظٹط§ظ‹</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FAB: Food DB -->
+<button class="fdb-fab" onclick="openFdbModal()" title="ط¥ط¯ط§ط±ط© ط£ط·ط¹ظ…طھظٹ ط§ظ„ط´ط®طµظٹط©">
+  <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+  ط£ط·ط¹ظ…طھظٹ
+</button>
+
+<!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+     JSON BACKUP / RESTORE MODAL
+â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+<div class="modal-overlay" id="jsonModal" role="dialog" aria-modal="true" aria-label="ظ†ط³ط® ط§ط­طھظٹط§ط·ظٹ ظˆط§ط³طھط¹ط§ط¯ط©">
+  <div class="modal" style="max-width:460px">
+    <div class="modal__header">
+      <span class="modal__title">ًں’¾ ظ†ط³ط® ط§ط­طھظٹط§ط·ظٹ ظˆط§ط³طھط¹ط§ط¯ط©</span>
+      <button class="modal__close" onclick="closeJsonModal()" aria-label="ط¥ط؛ظ„ط§ظ‚">âœ•</button>
+    </div>
+    <div class="modal__body">
+
+      <!-- Tabs -->
+      <div class="json-modal-tabs">
+        <button class="json-modal-tab active" id="jsonTabExport" onclick="switchJsonTab('export')">
+          ًں“¤ طھطµط¯ظٹط±
+        </button>
+        <button class="json-modal-tab" id="jsonTabImport" onclick="switchJsonTab('import')">
+          ًں“¥ ط§ط³طھظٹط±ط§ط¯
+        </button>
+      </div>
+
+      <!-- EXPORT PANEL -->
+      <div id="jsonPanelExport">
+        <div class="json-section-title">ط§ط®طھط± ظ…ط§ طھط±ظٹط¯ طھطµط¯ظٹط±ظ‡</div>
+
+        <button class="json-export-btn" onclick="jsonExportToday()">
+          <span>
+            ًں“‹ ط³ط¬ظ„ ط§ظ„ظٹظˆظ… ط§ظ„ط­ط§ظ„ظٹ
+            <span class="json-export-btn__sub">ط§ظ„ظˆط¬ط¨ط§طھ ط§ظ„ظ…ط³ط¬ظ„ط© ط§ظ„ظٹظˆظ… ظپظ‚ط·</span>
+          </span>
+          <span class="json-export-btn__icon">â¬‡</span>
+        </button>
+
+        <button class="json-export-btn" onclick="jsonExportAll()">
+          <span>
+            ًں—‚ ظ†ط³ط®ط© ظƒط§ظ…ظ„ط© ط´ط§ظ…ظ„ط©
+            <span class="json-export-btn__sub">ط§ظ„ظٹظˆظ… + ط§ظ„ط³ط¬ظ„ ط§ظ„طھط§ط±ظٹط®ظٹ + ط§ظ„ظˆط¬ط¨ط§طھ ط§ظ„ظ…ط®طµطµط© + ط§ظ„ط£ط·ط¹ظ…ط©</span>
+          </span>
+          <span class="json-export-btn__icon">â¬‡</span>
+        </button>
+
+        <button class="json-export-btn" onclick="jsonExportHistory()">
+          <span>
+            ًں“… ط§ظ„ط³ط¬ظ„ ط§ظ„طھط§ط±ظٹط®ظٹ ظپظ‚ط·
+            <span class="json-export-btn__sub">ط£ظٹط§ظ… ط³ط§ط¨ظ‚ط© ظ…ط­ظپظˆط¸ط©</span>
+          </span>
+          <span class="json-export-btn__icon">â¬‡</span>
+        </button>
+
+        <button class="json-export-btn" onclick="jsonExportCustomMeals()">
+          <span>
+            ًںچ³ ط§ظ„ظˆط¬ط¨ط§طھ ط§ظ„ظ…ط±ظƒط¨ط© ط§ظ„ظ…ط®طµطµط©
+            <span class="json-export-btn__sub">ظ…ظƒطھط¨ط© ط§ظ„ظˆط¬ط¨ط§طھ ط§ظ„طھظٹ ط£ظ†ط´ط£طھظ‡ط§</span>
+          </span>
+          <span class="json-export-btn__icon">â¬‡</span>
+        </button>
+
+        <button class="json-export-btn" onclick="jsonExportUserFoods()">
+          <span>
+            ًں¥— ط§ظ„ط£ط·ط¹ظ…ط© ط§ظ„ظ…ط¶ط§ظپط© ظٹط¯ظˆظٹط§ظ‹
+            <span class="json-export-btn__sub">ط£ط·ط¹ظ…ط© ط£ط¶ظپطھظ‡ط§ ظ„ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھ</span>
+          </span>
+          <span class="json-export-btn__icon">â¬‡</span>
+        </button>
+      </div>
+
+      <!-- IMPORT PANEL -->
+      <div id="jsonPanelImport" style="display:none">
+        <div class="json-warning" id="jsonImportWarning">
+          âڑ ï¸ڈ ط³ظٹط¤ط¯ظٹ ط§ظ„ط§ط³طھظٹط±ط§ط¯ ط¥ظ„ظ‰ ط§ط³طھط¨ط¯ط§ظ„ ط§ظ„ط¨ظٹط§ظ†ط§طھ ط§ظ„ط­ط§ظ„ظٹط©. طھط£ظƒط¯ ظ…ظ† ط¹ظ…ظ„ ظ†ط³ط®ط© ط§ط­طھظٹط§ط·ظٹط© ط£ظˆظ„ط§ظ‹.
+        </div>
+
+        <div class="json-section-title">ط§ط³طھظٹط±ط§ط¯ ظ…ظ† ظ…ظ„ظپ</div>
+        <button class="json-import-file-btn" onclick="document.getElementById('jsonFileInput').click()">
+          ًں“پ ط§ط®طھط± ظ…ظ„ظپ JSON ظ„ظ„ط§ط³طھظٹط±ط§ط¯
+        </button>
+        <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="jsonHandleFileImport(event)" />
+
+        <div class="json-section-title" style="margin-top:12px">ط£ظˆ ط§ظ„طµظ‚ JSON ظ…ط¨ط§ط´ط±ط©ظ‹</div>
+        <textarea class="json-import-area" id="jsonImportText"
+                  placeholder='{ "type": "mealplanner-backup", ... }'></textarea>
+        <button class="json-import-btn" onclick="jsonImportFromText()">
+          ًں“¥ ط§ط³طھظٹط±ط§ط¯ ط§ظ„ط¨ظٹط§ظ†ط§طھ
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<input type="file" id="jsonFileInput2" accept=".json" style="display:none" />
+
+
+<!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+     CUSTOM MEAL BUILDER MODAL
+â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+<div class="modal-overlay" id="builderModal" role="dialog" aria-modal="true" aria-label="ط¨ظ†ط§ط، ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط©">
+  <div class="modal" style="max-width:480px">
+    <div class="modal__header">
+      <span class="modal__title">ًںچ³ ط¨ظ†ط§ط، ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط©</span>
+      <button class="modal__close" onclick="closeBuilderModal()" aria-label="ط¥ط؛ظ„ط§ظ‚">âœ•</button>
+    </div>
+    <div class="modal__body">
+
+      <!-- Meal name -->
+      <div>
+        <div class="builder-field-label">ط§ط³ظ… ط§ظ„ظˆط¬ط¨ط©</div>
+        <input class="builder-name-input" id="builderMealName"
+               placeholder="ظ…ط«ط§ظ„: ظˆط¬ط¨ط© ط§ظ„ط¥ظپط·ط§ط± ط§ظ„ظ…ط¹طھط§ط¯ط©"
+               oninput="builderUpdateSaveBtn()" />
+      </div>
+
+      <!-- Mode tabs -->
+      <div class="builder-tabs">
+        <button class="builder-tab active" id="tabIngr" onclick="switchBuilderTab('ingredients')">
+          ًں¥¦ ظ…ظ† ظ…ظƒظˆظ†ط§طھ
+        </button>
+        <button class="builder-tab" id="tabManual" onclick="switchBuilderTab('manual')">
+          âœڈï¸ڈ ط¥ط¯ط®ط§ظ„ ظٹط¯ظˆظٹ
+        </button>
+      </div>
+
+      <!-- PANEL: ingredients -->
+      <div class="builder-tab-panel active" id="panelIngredients">
+        <div>
+          <div class="builder-field-label">ط£ط¶ظپ ظ…ظƒظˆظ†ط§ظ‹</div>
+          <div class="builder-ingredient-picker">
+            <select class="builder-ingredient-select" id="builderIngredientSelect">
+              <option value="">â€” ط§ط®طھط± ظ…ظƒظˆظ†ط§ظ‹ â€”</option>
+            </select>
+            <input class="builder-grams-input" id="builderIngredientGrams" type="number" value="100" min="1" max="2000" placeholder="100" />
+            <button class="builder-add-ingredient-btn" onclick="builderAddIngredient()">+ ط£ط¶ظپ</button>
+          </div>
+        </div>
+        <div>
+          <div class="builder-field-label">ط§ظ„ظ…ظƒظˆظ†ط§طھ</div>
+          <div class="builder-ingredients-list" id="builderIngredientsList">
+            <div class="builder-empty-state" id="builderEmptyState">ط£ط¶ظپ ظ…ظƒظˆظ†ط§طھ ظ„ظ„ط¨ط¯ط،</div>
+          </div>
+        </div>
+        <div class="builder-nutrition-panel" id="builderNutritionPanel">
+          <div class="builder-nutrition-panel__title">ط§ظ„ظ‚ظٹظ… ط§ظ„ط؛ط°ط§ط¦ظٹط© ط§ظ„ط¥ط¬ظ…ط§ظ„ظٹط©</div>
+          <div class="builder-nutrition-grid">
+            <div class="builder-nut-cell builder-nut-cell--cal"><span class="builder-nut-cell__val" id="bnCal">0</span><span class="builder-nut-cell__label">ط³ط¹ط±ط§طھ</span></div>
+            <div class="builder-nut-cell builder-nut-cell--pro"><span class="builder-nut-cell__val" id="bnPro">0g</span><span class="builder-nut-cell__label">ط¨ط±ظˆطھظٹظ†</span></div>
+            <div class="builder-nut-cell builder-nut-cell--fat"><span class="builder-nut-cell__val" id="bnFat">0g</span><span class="builder-nut-cell__label">ط¯ظ‡ظˆظ†</span></div>
+            <div class="builder-nut-cell builder-nut-cell--carbs"><span class="builder-nut-cell__val" id="bnCarbs">0g</span><span class="builder-nut-cell__label">ظƒط§ط±ط¨</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL: manual -->
+      <div class="builder-tab-panel" id="panelManual">
+        <div class="manual-grid">
+          <div class="manual-field"><label>ًں”¥ ط³ط¹ط±ط§طھ</label><input class="manual-input cal" id="manualCal" type="number" min="0" placeholder="0" oninput="manualUpdateSaveBtn()" /></div>
+          <div class="manual-field"><label>ًں¥© ط¨ط±ظˆطھظٹظ† (g)</label><input class="manual-input pro" id="manualPro" type="number" min="0" placeholder="0" oninput="manualUpdateSaveBtn()" /></div>
+          <div class="manual-field"><label>ًں«’ ط¯ظ‡ظˆظ† (g)</label><input class="manual-input fat" id="manualFat" type="number" min="0" placeholder="0" oninput="manualUpdateSaveBtn()" /></div>
+          <div class="manual-field"><label>ًںŒ¾ ظƒط§ط±ط¨ (g)</label><input class="manual-input carb" id="manualCarb" type="number" min="0" placeholder="0" oninput="manualUpdateSaveBtn()" /></div>
+        </div>
+        <div class="manual-cal-hint" id="manualCalHint">ط£ط¯ط®ظ„ ط§ظ„ظ‚ظٹظ… ظ…ظ† ط§ظ„ظ…ظ„طµظ‚ ط§ظ„ط؛ط°ط§ط¦ظٹ ط£ظˆ ط§ظ„طھط·ط¨ظٹظ‚</div>
+      </div>
+
+      <!-- Target meal -->
+      <div class="builder-target-row">
+        <span class="builder-field-label">ط£ط¶ظپ ط¥ظ„ظ‰</span>
+        <select class="builder-meal-select" id="builderTargetMeal">
+          <option value="breakfast">ًںŒ… ط§ظ„ط¥ظپط·ط§ط±</option>
+          <option value="lunch" selected>âک€ï¸ڈ ط§ظ„ط؛ط¯ط§ط،</option>
+          <option value="dinner">ًںŒ™ ط§ظ„ط¹ط´ط§ط،</option>
+          <option value="snacks">ًںچژ ط®ظپظٹظپط©</option>
+        </select>
+      </div>
+
+      <!-- Save -->
+      <button class="builder-save-btn" id="builderSaveBtn" disabled onclick="builderSaveMeal()">
+        <svg style="width:14px;height:14px;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        ط­ظپط¸ ط§ظ„ظˆط¬ط¨ط© ظˆط¥ط¶ط§ظپطھظ‡ط§
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+     ADD FOOD MODAL
+â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+<div class="modal-overlay" id="foodModal" role="dialog" aria-modal="true" aria-label="ط¥ط¶ط§ظپط© ط·ط¹ط§ظ…">
+  <div class="modal">
+    <div class="modal__header">
+      <span class="modal__title">ط£ط¶ظپ ط·ط¹ط§ظ…ط§ظ‹</span>
+      <span class="modal__meal-tag" id="modalMealTag" data-meal="breakfast"></span>
+      <button class="modal__close" onclick="closeFoodModal()" aria-label="ط¥ط؛ظ„ط§ظ‚">âœ•</button>
+    </div>
+    <div class="modal__body">
+      <div class="food-search-wrap">
+        <span class="food-search-icon">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+        <input class="food-search" id="foodSearchInput" placeholder="ط§ط¨ط­ط« ظپظٹ ط£ط·ط¹ظ…طھظٹâ€¦" oninput="filterFoods(this.value)" autocomplete="off" />
+      </div>
+      <div class="food-categories" id="foodCategories">
+        <button class="cat-chip active" data-cat="all" onclick="filterByCategory('all', this)">ط§ظ„ظƒظ„</button>
+        <button class="cat-chip" data-cat="protein" onclick="filterByCategory('protein', this)">ًں¥© ط¨ط±ظˆطھظٹظ†</button>
+        <button class="cat-chip" data-cat="carbs" onclick="filterByCategory('carbs', this)">ًںŒ¾ ظƒط§ط±ط¨</button>
+        <button class="cat-chip" data-cat="fat" onclick="filterByCategory('fat', this)">ًں«’ ط¯ظ‡ظˆظ†</button>
+        <button class="cat-chip" data-cat="veg" onclick="filterByCategory('veg', this)">ًں¥¦ ط®ط¶ط§ط±</button>
+        <button class="cat-chip" style="margin-right:auto;border-color:var(--gold-dim);color:var(--gold)" onclick="closeFoodModal();openFdbModal()">+ ط£ط¶ظپ ط·ط¹ط§ظ…ط§ظ‹ ط¬ط¯ظٹط¯ط§ظ‹</button>
+      </div>
+      <div class="food-grid" id="foodGrid"></div>
+      <div class="qty-row">
+        <div class="qty-row-top">
+          <span class="qty-label">ط§ظ„ظƒظ…ظٹط©</span>
+          <div class="qty-controls">
+            <button class="qty-btn" onclick="changeQty(-25)">âˆ’</button>
+            <input class="qty-input" id="qtyInput" type="number" value="100" min="1" step="1"
+              oninput="let v=parseInt(this.value);if(isNaN(v)||v<10){this.value=10;}else if(v>2000){this.value=2000;}updatePreview();updatePresetHighlight();" />
+            <button class="qty-btn" onclick="changeQty(25)">+</button>
+            <span class="qty-unit">ط¬ط±ط§ظ…</span>
+          </div>
+        </div>
+        <div class="qty-presets" id="qtyPresets">
+          <button class="qty-preset-btn" onclick="setQty(50)">50g</button>
+          <button class="qty-preset-btn active" onclick="setQty(100)">100g</button>
+          <button class="qty-preset-btn" onclick="setQty(150)">150g</button>
+          <button class="qty-preset-btn" onclick="setQty(200)">200g</button>
+          <button class="qty-preset-btn" onclick="setQty(300)">300g</button>
+        </div>
+      </div>
+      <div class="food-preview" id="foodPreview">
+        <div class="food-preview__title">ط§ظ„ظ‚ظٹظ… ط§ظ„ط؛ط°ط§ط¦ظٹط© ظ„ظ„ظƒظ…ظٹط© ط§ظ„ظ…ط­ط¯ط¯ط©</div>
+        <div class="food-preview__bars" id="previewBars"></div>
+      </div>
+      <button class="modal-add-btn" id="modalAddBtn" disabled onclick="confirmAddFood()">
+        âœ“ &nbsp;ط£ط¶ظپ ظ„ظ„ظˆط¬ط¨ط©
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+     FOOD REFERENCE DATABASE MODAL
+â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+<div class="modal-overlay" id="fdbModal" role="dialog" aria-modal="true" aria-label="ظ‚ط§ط¹ط¯ط© ط¨ظٹط§ظ†ط§طھ ط§ظ„ط£ط·ط¹ظ…ط©">
+  <div class="modal" style="max-width:520px">
+    <div class="modal__header">
+      <span class="modal__title">ًں¥— ظ‚ط§ط¹ط¯ط© ط£ط·ط¹ظ…طھظٹ ط§ظ„ط´ط®طµظٹط©</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="fdb-count-badge" id="fdbCount">0 ط·ط¹ط§ظ…</span>
+        <button class="modal__close" onclick="closeFdbModal()" aria-label="ط¥ط؛ظ„ط§ظ‚">âœ•</button>
+      </div>
+    </div>
+    <div class="modal__body">
+      <div class="fdb-tabs">
+        <button class="fdb-tab active" id="fdbTabAdd" onclick="switchFdbTab('add')">âœڑ ط¥ط¶ط§ظپط© / طھط¹ط¯ظٹظ„ ط·ط¹ط§ظ…</button>
+        <button class="fdb-tab" id="fdbTabBrowse" onclick="switchFdbTab('browse')">ًں“‹ طھطµظپط­ ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھ</button>
+      </div>
+
+      <div class="fdb-tab-panel active" id="fdbPanelAdd">
+        <div class="fdb-hint">ط£ط¯ط®ظ„ ط§ظ„ظ‚ظٹظ… ط§ظ„ط؛ط°ط§ط¦ظٹط© <strong>ظ„ظƒظ„ 100 ط¬ط±ط§ظ…</strong> ظ…ظ† ط§ظ„ط·ط¹ط§ظ… â€” ط¬ظ…ظٹط¹ ط§ظ„ط­ظ‚ظˆظ„ ظ…ظ† ط¥ط¯ط®ط§ظ„ظƒ ط£ظ†طھ</div>
+        <div class="fdb-form-grid">
+          <div class="fdb-field fdb-input--full"><label>ًںڈ· ط§ط³ظ… ط§ظ„ط·ط¹ط§ظ…</label><input class="fdb-input" id="fdbName" placeholder="ظ…ط«ط§ظ„: طµط¯ط± ط¯ط¬ط§ط¬ / Chicken Breast" oninput="fdbLivePreview()" /></div>
+          <div class="fdb-field"><label>ًں”¤ ط§ط³ظ… ط¥ظ†ط¬ظ„ظٹط²ظٹ</label><input class="fdb-input" id="fdbNameEn" placeholder="English name" oninput="fdbLivePreview()" /></div>
+          <div class="fdb-field"><label>ًںک€ ط¥ظٹظ…ظˆط¬ظٹ</label><input class="fdb-input" id="fdbEmoji" placeholder="ًںچ—" maxlength="4" oninput="fdbLivePreview()" /></div>
+        </div>
+        <div class="fdb-form-grid fdb-form-grid--3">
+          <div class="fdb-field"><label>ًں”¥ ط³ط¹ط±ط§طھ / 100g</label><input class="fdb-input cal" id="fdbCal" type="number" min="0" max="9999" placeholder="0" oninput="fdbLivePreview(); fdbAutoCal()" /></div>
+          <div class="fdb-field"><label>ًں¥© ط¨ط±ظˆطھظٹظ† (g)</label><input class="fdb-input pro" id="fdbPro" type="number" min="0" max="200" placeholder="0" oninput="fdbLivePreview(); fdbAutoCal()" /></div>
+          <div class="fdb-field"><label>ًں«’ ط¯ظ‡ظˆظ† (g)</label><input class="fdb-input fat" id="fdbFat" type="number" min="0" max="200" placeholder="0" oninput="fdbLivePreview(); fdbAutoCal()" /></div>
+          <div class="fdb-field"><label>ًںŒ¾ ظƒط§ط±ط¨ (g)</label><input class="fdb-input carb" id="fdbCarb" type="number" min="0" max="200" placeholder="0" oninput="fdbLivePreview(); fdbAutoCal()" /></div>
+          <div class="fdb-field" style="grid-column:span 2;display:flex;align-items:flex-end">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.72rem;font-weight:600;letter-spacing:.03em;color:var(--text-secondary);margin-bottom:0;text-transform:none">
+              <input type="checkbox" id="fdbIsVeg" style="width:15px;height:15px;accent-color:var(--carbs)">
+              ًں¥¦ ط·ط¹ط§ظ… ظ†ط¨ط§طھظٹ / ط®ط¶ط§ط±
+            </label>
+          </div>
+        </div>
+        <div class="fdb-preview" id="fdbPreview">
+          <div class="fdb-preview__label">ظ…ط¹ط§ظٹظ†ط© ظ„ظƒظ„ 100g</div>
+          <div class="fdb-preview__grid">
+            <div class="fdb-preview__cell fdb-preview__cell--cal"><span class="fdb-preview__val" id="prevCal">0</span><span class="fdb-preview__sub">kcal</span></div>
+            <div class="fdb-preview__cell fdb-preview__cell--pro"><span class="fdb-preview__val" id="prevPro">0</span><span class="fdb-preview__sub">ط¨ط±ظˆطھظٹظ†</span></div>
+            <div class="fdb-preview__cell fdb-preview__cell--fat"><span class="fdb-preview__val" id="prevFat">0</span><span class="fdb-preview__sub">ط¯ظ‡ظˆظ†</span></div>
+            <div class="fdb-preview__cell fdb-preview__cell--carb"><span class="fdb-preview__val" id="prevCarb">0</span><span class="fdb-preview__sub">ظƒط§ط±ط¨</span></div>
+          </div>
+        </div>
+        <div class="fdb-btn-row">
+          <button class="fdb-btn fdb-btn--cancel" id="fdbCancelEdit" style="display:none" onclick="fdbCancelEdit()">ط¥ظ„ط؛ط§ط، ط§ظ„طھط¹ط¯ظٹظ„</button>
+          <button class="fdb-btn fdb-btn--primary" id="fdbSaveBtn" onclick="addFoodToDatabase()">
+            <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span id="fdbSaveBtnLabel">ط­ظپط¸ ط§ظ„ط·ط¹ط§ظ… ظپظٹ ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھ</span>
+          </button>
+        </div>
+        <input type="hidden" id="fdbEditId" value="" />
+      </div>
+
+      <div class="fdb-tab-panel" id="fdbPanelBrowse">
+        <div class="fdb-search-wrap">
+          <span class="fdb-search-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+          <input class="fdb-search" id="fdbSearchInput" placeholder="ط§ط¨ط­ط« ظپظٹ ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھâ€¦" oninput="fdbFilterList(this.value)" />
+        </div>
+        <div class="fdb-list" id="fdbList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+     NEW DAY CONFIRM DIALOG
+â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+<div class="confirm-overlay" id="newDayConfirm" role="dialog" aria-modal="true">
+  <div class="confirm-box">
+    <div class="confirm-box__icon">ًںŒ…</div>
+    <div class="confirm-box__title">ط§ط¨ط¯ط£ ظٹظˆظ… ط¬ط¯ظٹط¯طں</div>
+    <div class="confirm-box__body">ط³ظٹطھظ… ظ…ط³ط­ ط¬ظ…ظٹط¹ ط¨ظٹط§ظ†ط§طھ ط§ظ„ظٹظˆظ… ط§ظ„ط­ط§ظ„ظٹ ظˆط¨ط¯ط، طھط³ط¬ظٹظ„ ط¬ط¯ظٹط¯.</div>
+    <span class="confirm-box__date" id="confirmNewDate"></span>
+    <div class="confirm-box__actions">
+      <button class="confirm-btn confirm-btn--cancel" onclick="closeNewDayConfirm()">ط¥ظ„ط؛ط§ط،</button>
+      <button class="confirm-btn confirm-btn--confirm" onclick="executeNewDay()">ظ†ط¹ظ…طŒ ط§ط¨ط¯ط£</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+     SAVED MEALS PICKER SHEET
+â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ -->
+<div class="picker-overlay" id="savedMealsPicker" role="dialog" aria-modal="true" aria-label="ظˆط¬ط¨ط§طھظٹ ط§ظ„ظ…ط­ظپظˆط¸ط©">
+  <div class="picker-sheet">
+    <div class="picker-handle" aria-hidden="true"></div>
+    <div class="picker-header">
+      <div class="picker-header__left">
+        <div class="picker-header__icon">ًں“‹</div>
+        <div>
+          <div class="picker-header__title">ظˆط¬ط¨ط§طھظٹ ط§ظ„ظ…ط­ظپظˆط¸ط©</div>
+          <div class="picker-header__subtitle">ط§ط®طھط± ظˆط¬ط¨ط© ظ„ط¥ط¶ط§ظپطھظ‡ط§</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="picker-meal-tag" id="pickerMealTag" data-meal="lunch">ط§ظ„ط؛ط¯ط§ط،</span>
+        <button class="picker-close" onclick="closeSavedMealsPicker()" aria-label="ط¥ط؛ظ„ط§ظ‚">âœ•</button>
+      </div>
+    </div>
+    <div class="picker-list" id="pickerMealList">
+      <div class="picker-empty" id="pickerEmptyState">
+        <div class="picker-empty__icon">ًںچ³</div>
+        <div>ظ„ط§ طھظˆط¬ط¯ ظˆط¬ط¨ط§طھ ظ…ط­ظپظˆط¸ط© ط¨ط¹ط¯</div>
+        <div class="picker-empty__hint">ط£ظ†ط´ط¦ ظˆط¬ط¨ط© ظ…ط±ظƒط¨ط© ط£ظˆظ„ط§ظ‹ ظ…ظ† ظ‚ط§ط¦ظ…ط© "ط£ط¶ظپ ط·ط¹ط§ظ…ط§ظ‹"</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+  <script src="script.js"></script>
+</body>
+</html>
